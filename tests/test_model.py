@@ -1,5 +1,5 @@
 """
-Unit tests for machine learning model training, metrics, data processing, and inference.
+Unit tests for machine learning model training, metrics, data processing, slices, and inference.
 """
 
 import numpy as np
@@ -15,6 +15,7 @@ from starter.ml.model import (
     save_model,
     train_model,
 )
+from starter.ml.slices import compute_slice_metrics
 
 
 @pytest.fixture(scope="module")
@@ -108,3 +109,37 @@ def test_save_load_model(tmp_path, synthetic_data):
     orig_preds = inference(model, X)
     loaded_preds = inference(loaded_model, X)
     np.testing.assert_array_equal(orig_preds, loaded_preds)
+
+
+def test_compute_slice_metrics(tmp_path):
+    """Test compute_slice_metrics outputs performance for categorical slices."""
+    df = pd.DataFrame({
+        "num": [10, 20, 30, 40],
+        "category": ["group1", "group1", "group2", "group2"],
+        "salary": ["<=50K", "<=50K", ">50K", ">50K"],
+    })
+    X_train, y_train, encoder, lb = process_data(
+        df, categorical_features=["category"], label="salary", training=True
+    )
+    model = train_model(X_train, y_train, n_estimators=5, random_state=42)
+
+    out_file = tmp_path / "test_slice_out.txt"
+    results = compute_slice_metrics(
+        df=df,
+        slice_feature="category",
+        model=model,
+        encoder=encoder,
+        lb=lb,
+        categorical_features=["category"],
+        label="salary",
+        output_filepath=out_file,
+    )
+
+    assert len(results) == 2
+    assert results[0]["value"] == "group1"
+    assert results[1]["value"] == "group2"
+    assert out_file.exists()
+    content = out_file.read_text()
+    assert "Performance Slices for Feature: category" in content
+    assert "group1" in content
+    assert "group2" in content
