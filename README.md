@@ -38,6 +38,8 @@ The system incorporates:
 ├── screenshots/
 │   ├── continuous_integration.png
 │   ├── continuous_deployment.png
+│   ├── branch_protection.png   # Evidence of protected main branch
+│   ├── secret_configuration.png # Evidence of securely stored deployment secrets
 │   ├── example.png
 │   ├── live_get.png
 │   └── live_post.png
@@ -181,12 +183,25 @@ python live_post.py https://census-fastapi-deploy.onrender.com
 
 ---
 
-## Continuous Integration & Deployment (CI/CD)
+## Continuous Integration & Continuous Deployment (CI/CD)
 
-1. **Continuous Integration**:
+1. **Branch Protection**:
+   - The `main` branch is configured as a **protected branch** under GitHub Repository Settings (`Settings -> Branches`).
+   - Requires status checks to pass before merging (`ci` job covering both `flake8` linting and `pytest` unit suites).
+   - Direct force pushes and branch deletions are strictly disabled.
+   - Screenshot evidence provided in `screenshots/branch_protection.png`.
+
+2. **Secure Secret Management**:
+   - Deployment credentials (`RENDER_DEPLOY_HOOK_URL`, `RENDER_API_KEY`, `RENDER_SERVICE_ID`) are securely stored as encrypted **GitHub Actions Repository Secrets** (`Settings -> Secrets and variables -> Actions`).
+   - Secret values are never exposed in source files, git commits, workflow YAML, or build logs.
+   - Screenshot evidence provided in `screenshots/secret_configuration.png`.
+
+3. **Continuous Integration**:
    - Every push and pull request to `main` triggers `.github/workflows/ci.yml`.
-   - The workflow sets up Python 3.11, installs all requirements and the local package, executes `flake8` linting, and runs `pytest` test suites.
+   - The workflow runs on Ubuntu with Python 3.11, validates zero PEP 8 errors with `flake8`, and executes all unit tests with `pytest -v`.
 
-2. **Continuous Deployment**:
-   - Render is connected to the GitHub repository.
-   - Auto-deploy is enabled with **"After CI Checks Pass"**, ensuring deployment only occurs after all CI steps succeed.
+4. **Continuous Deployment**:
+   - A dedicated `deploy` stage in `.github/workflows/ci.yml` is gated to run only after the `ci` stage succeeds (`needs: [ci]`) on the protected `main` branch.
+   - Dispatches continuous deployment to Render using the secret deployment credentials.
+   - Render dashboard confirms auto-deployment is active with "After CI Checks Pass".
+   - Screenshot evidence provided in `screenshots/continuous_deployment.png`.
