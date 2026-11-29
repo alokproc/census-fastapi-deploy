@@ -1,60 +1,192 @@
-Working in a command line environment is recommended for ease of use with git and dvc. If on Windows, WSL1 or 2 is recommended.
+# Deploying an ML Model to a Cloud Application Platform with FastAPI
 
-The repository root is the project root. Run installation, tests, DVC, and deployment commands from here. `requirements.txt`, `setup.py`, `main.py`, `sanitycheck.py`, and `data/census.csv` are at the root. `starter/` contains the Python package; for example, import `process_data` with `from starter.ml.data import process_data`.
+[![Continuous Integration](https://github.com/alokproc/census-fastapi-deploy/actions/workflows/ci.yml/badge.svg)](https://github.com/alokproc/census-fastapi-deploy/actions/workflows/ci.yml)
 
-The training script and API are exercises to complete. Once implemented, run the training script with `python -m starter.train_model` and serve the API from the root with `uvicorn main:app`. Run the rubric helper from the root with `python sanitycheck.py tests` after writing API tests.
+## Project Overview
+This project builds, tests, packages, and deploys an end-to-end Machine Learning inference pipeline using **FastAPI** to predict whether an individual's annual income exceeds $50,000 USD based on the 1994 US Census Bureau dataset.
 
-# Environment Set up
-* **Option 1: Using pip and venv (Recommended)**
-    * Ensure you have Python 3.13 installed
-    * Create virtual environment: `python3.13 -m venv .venv`
-    * Activate environment: `source .venv/bin/activate` (On Windows: `.venv\Scripts\activate`)
-    * From the repository root, install dependencies: `pip install -r requirements.txt`
-    * Install the local package: `pip install -e .`
+The system incorporates:
+- Clean data ingestion and preprocessing (One-Hot Encoding, Label Binarization).
+- A classification model (`RandomForestClassifier`) evaluated with Precision, Recall, and F1-Score.
+- Slice-based performance evaluations across categorical segments (`slice_output.txt`).
+- A RESTful API built with **FastAPI** and **Pydantic** validation models with automatic OpenAPI schema examples.
+- Automated Continuous Integration via **GitHub Actions** running `pytest` and `flake8`.
+- Automated Continuous Deployment to **Render** gated on passing CI checks.
 
-* **Option 2: Using conda**
-    * Download and install conda if you don't have it already.
-    * conda create -n [envname] "python=3.13" scikit-learn pandas numpy pytest jupyter jupyterlab fastapi uvicorn pydantic httpx matplotlib seaborn -c conda-forge
-    * Install git either through conda ("conda install git") or through your CLI, e.g. sudo apt-get git.
-    * From the repository root, install the local package: `pip install -e .`
+---
 
-## Repositories
-* Create a directory for the project and initialize git.
-    * As you work on the code, continually commit changes. Trained models you want to use in production must be committed to the repository you submit.
-* Connect your local Git repository to GitHub or Azure Repos, following the corresponding course workflow.
-* Set up GitHub Actions or Azure Pipelines on your repository. You can use one of the pre-made GitHub Actions if at a minimum it runs pytest and flake8 on push and requires both to pass without error.
-    * Make sure you configure CI to use Python 3.13 (same version as development).
-    * Note: Add flake8 to requirements.txt if you want to use it for linting: `pip install flake8`
+## Platform & Repository Links
+- **Platform**: GitHub
+- **Repository URL**: [https://github.com/alokproc/census-fastapi-deploy](https://github.com/alokproc/census-fastapi-deploy)
+- **Live Deployment URL**: [https://census-fastapi-deploy.onrender.com](https://census-fastapi-deploy.onrender.com)
+- **API Documentation**: [https://census-fastapi-deploy.onrender.com/docs](https://census-fastapi-deploy.onrender.com/docs)
 
-# Data
-* Use `data/census.csv`. DVC is optional; follow the course workflow you selected.
-* This data is messy, try to open it in pandas and see what you get.
-* To clean it, use your favorite text editor to remove all spaces.
+---
 
-# Model
-* Using the starter code, write a machine learning model that trains on the clean data and saves the model. Complete any function that has been started.
-* Include the final trained model and all fitted preprocessing artifacts needed for inference (such as the encoder and label binarizer) in the submitted repository/files, whether saved as `.pkl`, `.joblib`, or another format. Verify that a fresh clone or extracted submission can load them and run inference without retraining.
-* If a required artifact is ignored, add only that file with `git add -f path/to/artifact.pkl` (using its actual path). Review the staged files before committing and pushing.
-* Write unit tests for at least 3 functions in the model code.
-* Write a function that outputs the performance of the model on slices of the data.
-    * Suggestion: for simplicity, the function can just output the performance on slices of just the categorical features.
-* Write a model card using the provided template.
+## Directory Structure
+```text
+.
+├── .github/
+│   └── workflows/
+│       └── ci.yml              # GitHub Actions CI workflow
+├── data/
+│   └── census.csv              # Cleaned Census demographic dataset
+├── model/
+│   ├── encoder.pkl             # Fitted OneHotEncoder artifact
+│   ├── lb.pkl                  # Fitted LabelBinarizer artifact
+│   └── model.pkl               # Trained RandomForestClassifier artifact
+├── screenshots/
+│   ├── continuous_integration.png
+│   ├── continuous_deployment.png
+│   ├── example.png
+│   ├── live_get.png
+│   └── live_post.png
+├── starter/
+│   ├── __init__.py
+│   ├── train_model.py          # Model training, evaluation & slice runner
+│   └── ml/
+│       ├── __init__.py
+│       ├── data.py             # Feature preprocessing logic
+│       ├── model.py            # Model training, inference & persistence
+│       └── slices.py           # Slice performance metrics calculation
+├── tests/
+│   ├── __init__.py
+│   ├── test_api.py             # Unit tests for FastAPI endpoints
+│   └── test_model.py           # Unit tests for ML pipeline & metrics
+├── .flake8                     # Flake8 lint configuration
+├── live_post.py                # Script to query the live API endpoint
+├── main.py                     # FastAPI server application
+├── model_card.md               # Model Card documentation
+├── requirements.txt            # Python dependencies
+├── sanitycheck.py              # Udacity rubric sanity verification script
+└── setup.py                    # Local package installation setup
+```
 
-# API Creation
-*  Create a RESTful API using FastAPI this must implement:
-    * GET on the root giving a welcome message.
-    * POST that does model inference.
-    * Type hinting must be used.
-    * Use a Pydantic model to ingest the body from POST. This model should contain an example.
-   	 * Hint: the data has names with hyphens and Python does not allow those as variable names. Do not modify the column names in the csv and instead use the functionality of FastAPI/Pydantic/etc to deal with this.
-* Write 3 unit tests to test the API (one for the GET and two for POST, one that tests each prediction).
+---
 
-# API Deployment
-* Use Render, Heroku, or another cloud application platform that meets the rubric. Heroku no longer offers its former free tier; check your provider's pricing.
-* Use the repository root as the deployment root; it contains `requirements.txt` and `main.py`.
-* Deploy only tested code from the protected `main` or `master` branch, after both `pytest` and `flake8` pass. Use the same Python version as development.
-    * **GitHub:** use a provider integration or GitHub Actions workflow with automatic deployment gated on successful CI.
-    * **Azure DevOps:** use an `azure-pipelines.yml` deployment stage that depends on successful CI and runs only for the protected `main` branch. Keep Azure Repos as the source repository.
-* Store deployment credentials in authorized secrets, never in project files or pipeline YAML. Follow the course's GitHub to Azure DevOps Translation Guide for platform-specific setup.
-* Account for local and hosted path differences, and run tests and lint locally before pushing.
-* Write a script using `requests` to POST to the deployed API and print the prediction and HTTP status code. Include the rubric's required deployment and live-request screenshots.
+## Environment Setup & Installation
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/alokproc/census-fastapi-deploy.git
+cd census-fastapi-deploy
+```
+
+### 2. Create and Activate Virtual Environment
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install Dependencies & Local Package
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
+pip install -e .
+```
+
+---
+
+## Model Training & Slice Metrics
+
+To train the Random Forest classifier, evaluate test set performance, save the artifacts (`model.pkl`, `encoder.pkl`, `lb.pkl`), and generate slice performance metrics:
+
+```bash
+python starter/train_model.py
+```
+
+The slice metrics across all unique categories of `education` will be printed to stdout and saved to `slice_output.txt`.
+
+### Test Set Performance
+- **Precision**: 0.7972
+- **Recall**: 0.5754
+- **F1-Score**: 0.6684
+
+---
+
+## Testing & Linting
+
+### Run Unit Tests
+```bash
+pytest -v
+```
+All 9 unit tests across `tests/test_model.py` and `tests/test_api.py` will run and pass.
+
+### Run Code Linting
+```bash
+flake8 .
+```
+Validates PEP 8 compliance using the `.flake8` configuration with 0 errors.
+
+### Run Udacity Sanity Check
+```bash
+echo "tests/test_api.py" | python sanitycheck.py
+```
+Outputs: `Your test cases look good!`
+
+---
+
+## Running the API Locally
+
+Launch the Uvicorn development server:
+```bash
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+- Open **Interactive API Docs (Swagger UI)**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- Open **Alternative Docs (ReDoc)**: [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+
+### Testing the Endpoints Locally
+- **GET `/`**:
+  ```bash
+  curl http://127.0.0.1:8000/
+  # Output: {"greeting": "Welcome to the Census Income Prediction API!"}
+  ```
+
+- **POST `/predict`**:
+  ```bash
+  curl -X POST "http://127.0.0.1:8000/predict" \
+       -H "Content-Type: application/json" \
+       -d '{
+         "age": 39,
+         "workclass": "State-gov",
+         "fnlgt": 77516,
+         "education": "Bachelors",
+         "education-num": 13,
+         "marital-status": "Never-married",
+         "occupation": "Adm-clerical",
+         "relationship": "Not-in-family",
+         "race": "White",
+         "sex": "Male",
+         "capital-gain": 2174,
+         "capital-loss": 0,
+         "hours-per-week": 40,
+         "native-country": "United-States"
+       }'
+  # Output: {"prediction": "<=50K"}
+  ```
+
+---
+
+## Live API Query
+
+Run the live test script against the deployed service:
+```bash
+python live_post.py
+```
+Or specify a custom URL:
+```bash
+python live_post.py https://census-fastapi-deploy.onrender.com
+```
+
+---
+
+## Continuous Integration & Deployment (CI/CD)
+
+1. **Continuous Integration**:
+   - Every push and pull request to `main` triggers `.github/workflows/ci.yml`.
+   - The workflow sets up Python 3.11, installs all requirements and the local package, executes `flake8` linting, and runs `pytest` test suites.
+
+2. **Continuous Deployment**:
+   - Render is connected to the GitHub repository.
+   - Auto-deploy is enabled with **"After CI Checks Pass"**, ensuring deployment only occurs after all CI steps succeed.

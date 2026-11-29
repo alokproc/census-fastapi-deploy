@@ -1,7 +1,10 @@
+from pathlib import Path
+import joblib
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import fbeta_score, precision_score, recall_score
 
 
-def train_model(X_train, y_train):
+def train_model(X_train, y_train, **hyperparameters):
     """
     Trains a machine learning model and returns it.
 
@@ -11,12 +14,24 @@ def train_model(X_train, y_train):
         Training data.
     y_train : np.ndarray
         Labels.
+    **hyperparameters
+        Optional keyword arguments to pass to the estimator.
+
     Returns
     -------
     model : RandomForestClassifier
         Trained machine learning model.
     """
-    pass
+    params = {
+        "n_estimators": 100,
+        "max_depth": 15,
+        "min_samples_split": 5,
+        "random_state": 42,
+    }
+    params.update(hyperparameters)
+    model = RandomForestClassifier(**params)
+    model.fit(X_train, y_train)
+    return model
 
 
 def compute_model_metrics(y, preds):
@@ -30,6 +45,7 @@ def compute_model_metrics(y, preds):
         Known labels, binarized.
     preds : np.ndarray
         Predicted labels, binarized.
+
     Returns
     -------
     precision : float
@@ -51,9 +67,41 @@ def inference(model, X):
         Trained machine learning model.
     X : np.ndarray
         Data used for prediction.
+
     Returns
     -------
     preds : np.ndarray
         Predictions from the model.
     """
-    pass
+    return model.predict(X)
+
+
+def save_model(model, filepath):
+    """ Save a trained model to disk.
+
+    Inputs
+    ------
+    model : object
+        Fitted model or artifact to save.
+    filepath : str or Path
+        Destination path.
+    """
+    path = Path(filepath)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, path)
+
+
+def load_model(filepath):
+    """ Load a saved model or artifact from disk.
+
+    Inputs
+    ------
+    filepath : str or Path
+        Path to the saved model or artifact.
+
+    Returns
+    -------
+    model : object
+        Loaded model or artifact.
+    """
+    return joblib.load(filepath)
